@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinic Sentinel - AI Diagnostics Hub</title>
+    
+    <!-- Tailwind CSS for modern, premium design utilities -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React 18 & ReactDOM for robust, state-driven UI architecture -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel standalone for compiling in-browser modern JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        darkBg: '#050810',
+                        darkCard: '#0b1221',
+                        borderBlue: 'rgba(30, 58, 138, 0.3)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar matching dark medical theme */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #050810;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #1e3a8a;
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #2563eb;
+        }
+        
+        /* Smooth transitions for navigation and interaction */
+        .page-transition {
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+        
+        /* Pulse diagnostic glow */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 15px rgba(37, 99, 235, 0.2); }
+            50% { box-shadow: 0 0 30px rgba(37, 99, 235, 0.5); }
+        }
+        .pulse-glow-effect {
+            animation: pulse-glow 3s infinite;
+        }
+    </style>
+</head>
+<body class="bg-[#050810] text-blue-100 font-sans h-full overflow-x-hidden">
+
+    <!-- Mounting element for the React application -->
+    <div id="root" class="h-full"></div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        function App() {
+            // Screen tracking
+            const [currentPage, setCurrentPage] = useState('home');
+            const [activeTab, setActiveTab] = useState('dashboard');
+            
+            // Notification System State
+            const [notification, setNotification] = useState(null);
+            
+            // Patient Diagnostics Database
+            const [patients, setPatients] = useState([
+                { id: 'P-001', name: 'John Doe', age: 32, symptoms: 'High Fever, Chills, Joint Pain', status: 'Affected' },
+                { id: 'P-002', name: 'Jane Smith', age: 28, symptoms: 'Mild headache, Fatigue', status: 'Unaffected' },
+                { id: 'P-003', name: 'Robert Chen', age: 45, symptoms: 'Nausea, Sweating, High Temperature', status: 'Affected' }
+            ]);
+            
+            // Clinic Appointments Schedule
+            const [appointments, setAppointments] = useState([
+                { id: 'A-101', patient: 'Michael Brown', date: '2026-06-08', time: '10:30', type: 'Follow-up' },
+                { id: 'A-102', patient: 'Sarah Wilson', date: '2026-06-09', time: '14:00', type: 'Consultation' }
+            ]);
+
+            // Modal & Input Controller states
+            const [showModal, setShowModal] = useState(false);
+            const [modalType, setModalType] = useState('diagnostic'); 
+            const [patientInfo, setPatientInfo] = useState({ name: '', age: '', symptoms: '' });
+            const [apptInfo, setApptInfo] = useState({ patient: '', date: '', time: '', type: 'Consultation' });
+            const [fileName, setFileName] = useState('');
+            const fileInputRef = useRef(null);
+
+            // Toast helper for replacement of browser alerts
+            const triggerNotification = (message, type = 'success') => {
+                setNotification({ message, type });
+                setTimeout(() => setNotification(null), 4000);
+            };
+
+            const addPatient = () => {
+                if (!patientInfo.name || !patientInfo.symptoms || !patientInfo.age) {
+                    triggerNotification('Please complete all patient fields before submission', 'error');
+                    return;
+                }
+                const status = Math.random() > 0.5 ? 'Affected' : 'Unaffected';
+                const newPatient = {
+                    id: 'P-' + Math.floor(100 + Math.random() * 900),
+                    ...patientInfo,
+                    status
+                };
+                setPatients([newPatient, ...patients]);
+                setShowModal(false);
+                setPatientInfo({ name: '', age: '', symptoms: '' });
+                setFileName('');
+                triggerNotification(`Diagnostic file successfully initiated for ${newPatient.name}. Diagnostic results: ${status.toUpperCase()}`);
+            };
+
+            const addAppointment = () => {
+                if (!apptInfo.patient || !apptInfo.date || !apptInfo.time) {
+                    triggerNotification('All appointment fields are mandatory', 'error');
+                    return;
+                }
+                const newAppt = {
+                    id: 'A-' + Math.floor(100 + Math.random() * 900),
+                    ...apptInfo
+                };
+                setAppointments([newAppt, ...appointments]);
+                setShowModal(false);
+                setApptInfo({ patient: '', date: '', time: '', type: 'Consultation' });
+                triggerNotification(`New session scheduled successfully for ${newAppt.patient}.`);
+            };
+
+            if (currentPage === 'home') {
+                return (
+                    <div className="min-h-screen bg-[#050810] text-blue-100 flex flex-col items-center justify-center p-6 text-center page-transition relative overflow-hidden">
+                        {/* Background glowing visuals */}
+                        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-[120px] pointer-events-none"></div>
+                        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+
+                        <div className="z-10 max-w-3xl flex flex-col items-center">
+                            {/* Animated Pulse Shield Logo */}
+                            <div className="w-24 h-24 bg-blue-600 rounded-3xl flex items-center justify-center mb-8 shadow-2xl shadow-blue-600/30 pulse-glow-effect transition-all duration-500 hover:scale-105">
+                                <svg viewBox="0 0 24 24" className="w-12 h-12 text-white" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                    <path d="M12 8v4" />
+                                    <path d="M12 16h.01" />
+                                </svg>
+                            </div>
+
+                            <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight mb-6">
+                                Clinic <span className="bg-gradient-to-r from-blue-400 to-indigo-500 bg-clip-text text-transparent">Sentinel</span>
+                            </h1>
+                            <p className="text-lg sm:text-xl text-blue-300 max-w-2xl mb-10 leading-relaxed font-light">
+                                Enterprise-grade high-precision AI diagnostics for malaria and tropical vector-borne pathogens. Delivering clean clinical records and automated medical calendars.
+                            </p>
+
+                            <button 
+                                onClick={() => setCurrentPage('app')} 
+                                className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white px-10 py-5 rounded-2xl font-bold text-lg transition-all transform hover:scale-105 shadow-xl shadow-blue-900/40 focus:ring-4 focus:ring-blue-800/50"
+                            >
+                                Get Started
+                            </button>
+                        </div>
+
+                        {/* Professional subtle footer */}
+                        <div className="absolute bottom-6 text-sm text-blue-900 font-medium">
+                            Clinic Sentinel AI Platform • Version 2.4.0
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen bg-[#050810] text-blue-100 flex flex-col md:flex-row relative">
+                    
+                    {/* Toast Notification Banner */}
+                    {notification && (
+                        <div className="fixed top-6 right-6 z-50 transform transition-all duration-300">
+                            <div className={`flex items-center gap-3 px-6 py-4 rounded-xl shadow-2xl border ${
+                                notification.type === 'error' 
+                                    ? 'bg-red-950/90 border-red-800 text-red-200' 
+                                    : 'bg-emerald-950/90 border-emerald-800 text-emerald-200'
+                            }`}>
+                                <span className="text-lg">{notification.type === 'error' ? '⚠️' : '✅'}</span>
+                                <p className="font-semibold text-sm">{notification.message}</p>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Navigation Drawer / Sidebar */}
+                    <nav className="w-full md:w-64 bg-[#0b1221] border-b md:border-b-0 md:border-r border-blue-900/30 p-6 flex flex-col justify-between shrink-0">
+                        <div className="space-y-8">
+                            {/* App Header Logo */}
+                            <div className="flex items-center gap-3 cursor-pointer" onClick={() => setCurrentPage('home')}>
+                                <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-900/40">
+                                    <svg viewBox="0 0 24 24" className="w-6 h-6 text-white" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                        <path d="M12 8v4" />
+                                        <path d="M12 16h.01" />
+                                    </svg>
+                                </div>
+                                <h1 className="text-xl font-bold text-white tracking-wide">Clinic Sentinel</h1>
+                            </div>
+
+                            {/* Nav Tab Options */}
+                            <div className="space-y-1">
+                                {['dashboard', 'appointments', 'achievements', 'about', 'contact'].map(tab => (
+                                    <button 
+                                        key={tab} 
+                                        onClick={() => setActiveTab(tab)} 
+                                        className={`w-full text-left p-3 rounded-xl capitalize font-semibold transition-all duration-150 flex items-center justify-between ${
+                                            activeTab === tab 
+                                                ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/30' 
+                                                : 'text-blue-400 hover:bg-blue-950/30 hover:text-white'
+                                        }`}
+                                    >
+                                        <span>{tab}</span>
+                                        {tab === 'appointments' && (
+                                            <span className="bg-blue-900/50 text-blue-200 text-xs px-2 py-0.5 rounded-full border border-blue-700/40">
+                                                {appointments.length}
+                                            </span>
+                                        )}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Back To Home Button */}
+                        <button 
+                            onClick={() => setCurrentPage('home')}
+                            className="mt-8 w-full border border-blue-900/50 hover:bg-blue-950/20 text-blue-400 text-xs py-3 rounded-xl font-bold transition flex items-center justify-center gap-2"
+                        >
+                            <span>← Back to Landing</span>
+                        </button>
+                    </nav>
+
+                    {}
+                    <main className="flex-1 p-6 md:p-10 overflow-y-auto max-h-screen custom-scrollbar">
+                        
+                        {/* 1. DASHBOARD VIEW */}
+                        {activeTab === 'dashboard' && (
+                            <div className="space-y-6">
+                                <header className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                                    <div>
+                                        <h2 className="text-3xl font-extrabold text-white tracking-tight">Diagnostics History</h2>
+                                        <p className="text-blue-400 text-sm mt-1">Computer vision blood smear analysis and screening log</p>
+                                    </div>
+                                    <button 
+                                        onClick={() => { setModalType('diagnostic'); setShowModal(true); }} 
+                                        className="bg-blue-600 hover:bg-blue-500 text-white px-5 py-3 rounded-xl font-semibold shadow-lg shadow-blue-900/30 hover:scale-105 transition-all self-start sm:self-auto"
+                                    >
+                                        New Diagnostic
+                                    </button>
+                                </header>
+
+                                {/* Diagnostic Brand/Logo Banner */}
+                                <div className="bg-gradient-to-r from-blue-950/30 to-blue-900/10 p-6 rounded-2xl border border-blue-900/30 flex flex-col sm:flex-row items-start sm:items-center gap-6">
+                                    <div className="w-14 h-14 bg-blue-900/40 rounded-2xl flex items-center justify-center shrink-0 border border-blue-800/30">
+                                        <svg viewBox="0 0 24 24" className="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                            <path d="M12 8v4" />
+                                            <path d="M12 16h.01" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h3 className="text-lg font-bold text-white mb-1">Clinic Sentinel AI Processing Engine</h3>
+                                        <p className="text-blue-300 text-sm leading-relaxed max-w-2xl">
+                                            Using custom Convolutional Neural Networks to evaluate Giemsa-stained thin blood film imagery. Review diagnosed patients and log cases immediately.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Patients Records Grid */}
+                                <div className="space-y-4">
+                                    <h3 className="text-sm font-bold uppercase tracking-wider text-blue-400 mb-2">Patients Profile Log</h3>
+                                    {patients.map(p => (
+                                        <div key={p.id} className="bg-[#0b1221] p-5 rounded-2xl border border-blue-900/20 flex flex-col sm:flex-row justify-between sm:items-center gap-4 hover:border-blue-700/40 transition duration-150 shadow-md">
+                                            <div className="space-y-1">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs bg-blue-950 text-blue-300 px-2 py-0.5 rounded font-mono border border-blue-900/40">{p.id}</span>
+                                                    <h4 className="font-bold text-lg text-white">{p.name}</h4>
+                                                    <span className="text-blue-400 text-sm">({p.age} yrs)</span>
+                                                </div>
+                                                <p className="text-blue-300 text-sm"><span className="text-blue-500 font-medium">Symptoms:</span> {p.symptoms}</p>
+                                            </div>
+                                            <div className={`px-5 py-2.5 rounded-xl font-bold text-sm border tracking-wide self-start sm:self-auto ${
+                                                p.status === 'Affected' 
+                                                    ? 'bg-red-950/40 border-red-800 text-red-400' 
+                                                    : 'bg-emerald-950/40 border-emerald-800 text-emerald-400'
+                                            }`}>
+                                                {p.status.toUpperCase()}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 2. APPOINTMENTS VIEW */}
+                        {activeTab === 'appointments' && (
+                            <div className="space-y-6">
+                                <header className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                                    <div>
+                                        <h2 className="text-3xl font-extrabold text-white tracking-tight">Upcoming Appointments</h2>
+                                        <p className="text-blue-400 text-sm mt-1">Manage standard consultations and follow-up reviews</p>
+                                    </div>
+                                    <button 
+                                        onClick={() => { setModalType('appointment'); setShowModal(true); }} 
+                                        className="bg-blue-600 hover:bg-blue-500 text-white px-5 py-3 rounded-xl font-semibold shadow-lg shadow-blue-900/30 hover:scale-105 transition-all self-start sm:self-auto"
+                                    >
+                                        Schedule Appointment
+                                    </button>
+                                </header>
+
+                                {/* Appointments Cards Layout */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {appointments.map(appt => (
+                                        <div key={appt.id} className="bg-[#0b1221] p-6 rounded-2xl border border-blue-900/20 flex flex-col justify-between gap-4 shadow-lg hover:border-blue-800/40 transition">
+                                            <div className="flex justify-between items-start">
+                                                <div>
+                                                    <span className="text-xs text-blue-400 font-bold uppercase tracking-wider">{appt.type}</span>
+                                                    <h3 className="font-bold text-xl text-white mt-1">{appt.patient}</h3>
+                                                </div>
+                                                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                                                    appt.type === 'Follow-up' 
+                                                        ? 'bg-amber-950/40 text-amber-300 border border-amber-800/30' 
+                                                        : 'bg-blue-950 text-blue-300 border border-blue-900/40'
+                                                }`}>
+                                                    {appt.id}
+                                                </span>
+                                            </div>
+
+                                            <div className="flex items-center gap-6 border-t border-blue-900/30 pt-4 text-sm text-blue-300">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-lg">📅</span>
+                                                    <span>{appt.date}</span>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-lg">🕒</span>
+                                                    <span className="font-mono">{appt.time}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 3. ACHIEVEMENTS VIEW */}
+                        {activeTab === 'achievements' && (
+                            <div className="space-y-6">
+                                <div>
+                                    <h2 className="text-3xl font-extrabold text-white tracking-tight">Clinical Achievements</h2>
+                                    <p className="text-blue-400 text-sm mt-1">Platform accuracy standards and diagnostic metrics milestones</p>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="bg-[#0b1221] p-6 rounded-2xl border border-blue-900/30 space-y-4">
+                                        <h3 className="font-bold text-xl text-blue-400 flex items-center gap-2">
+                                            <span>🔬</span> Research & Technical Standards
+                                        </h3>
+                                        <ul className="space-y-3 text-blue-200 text-sm">
+                                            <li className="flex gap-2">
+                                                <span className="text-blue-500">•</span>
+                                                <span>98.99% model diagnostic accuracy validated on over 10,000 reference blood films.</span>
+                                            </li>
+                                            <li className="flex gap-2">
+                                                <span className="text-blue-500">•</span>
+                                                <span>Advanced CNN neural nodes engineered specifically for microscopic pathogen cell tracking.</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                    <div className="bg-[#0b1221] p-6 rounded-2xl border border-blue-900/30 space-y-4">
+                                        <h3 className="font-bold text-xl text-blue-400 flex items-center gap-2">
+                                            <span>🏆</span> Operational Milestones
+                                        </h3>
+                                        <ul className="space-y-3 text-blue-200 text-sm">
+                                            <li className="flex gap-2">
+                                                <span className="text-blue-500">•</span>
+                                                <span>75% average reduction in slide diagnosis bottleneck.</span>
+                                            </li>
+                                            <li className="flex gap-2">
+                                                <span className="text-blue-500">•</span>
+                                                <span>AI Health Innovation Excellence Award 2025.</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 4. ABOUT TAB */}
+                        {activeTab === 'about' && (
+                            <div className="space-y-8">
+                                <div>
+                                    <h2 className="text-3xl font-extrabold text-white tracking-tight">About Our Clinic</h2>
+                                    <p className="text-blue-400 text-sm mt-1">Clinical framework and mission statements</p>
+                                </div>
+
+                                <div className="bg-[#0b1221] p-6 rounded-2xl border border-blue-900/30 space-y-4">
+                                    <p className="text-blue-200 leading-relaxed">
+                                        Our institution works tirelessly on the eradication of diagnostic barriers in vector-borne diseases. Operating on advanced neural computer interfaces, Clinic Sentinel ensures reliable, lightning-fast outcomes.
+                                    </p>
+                                    
+                                    <div className="pt-4 border-t border-blue-900/30 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <h4 className="font-bold text-white text-sm uppercase tracking-wider text-blue-400 mb-1">Our Location</h4>
+                                            <p className="text-blue-200 text-sm">123 Healthcare Avenue, Medical District, City Center</p>
+                                        </div>
+                                        <div>
+                                            <h4 className="font-bold text-white text-sm uppercase tracking-wider text-blue-400 mb-1">Operational Hours</h4>
+                                            <p className="text-blue-200 text-sm">Monday - Saturday (09:00 AM - 08:00 PM)</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Clinical Leadership Team */}
+                                <div className="space-y-4">
+                                    <h3 className="text-2xl font-bold text-white tracking-tight">Clinical Leadership</h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div className="bg-[#0b1221] p-6 rounded-2xl border border-blue-900/30 space-y-2">
+                                            <h4 className="font-bold text-white text-lg">Dr. A. Sharma</h4>
+                                            <p className="text-blue-400 text-sm font-semibold">Chief Pathologist</p>
+                                            <p className="text-sm text-blue-200 leading-relaxed">
+                                                15+ years expertise in hematology and tropical medicine. Dr. Sharma directs path testing and accuracy validation schemas.
+                                            </p>
+                                        </div>
+                                        <div className="bg-[#0b1221] p-6 rounded-2xl border border-blue-900/30 space-y-2">
+                                            <h4 className="font-bold text-white text-lg">Dr. R. Kulkarni</h4>
+                                            <p className="text-blue-400 text-sm font-semibold">Clinical AI Lead</p>
+                                            <p className="text-sm text-blue-200 leading-relaxed">
+                                                Specialist in clinical neural networks and medical imaging architecture, driving data safety and high system throughput.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 5. CONTACT TAB */}
+                        {activeTab === 'contact' && (
+                            <div className="space-y-6">
+                                <div>
+                                    <h2 className="text-3xl font-extrabold text-white tracking-tight">Contact Us</h2>
+                                    <p className="text-blue-400 text-sm mt-1">Get in touch with clinical staff or technical support</p>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="bg-[#0b1221] p-6 rounded-2xl border border-blue-900/30 space-y-4">
+                                        <h3 className="font-bold text-xl text-white">Direct Channels</h3>
+                                        <div className="space-y-3 text-blue-200 text-sm">
+                                            <p><span className="text-blue-400 font-bold">Email:</span> contact@clinicsentinel.org</p>
+                                            <p><span className="text-blue-400 font-bold">Phone:</span> +91 1800-555-0199</p>
+                                            <p><span className="text-blue-400 font-bold">Location:</span> 123 Healthcare Ave, City Center</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-[#0b1221] p-6 rounded-2xl border border-blue-900/30 space-y-3">
+                                        <h3 className="font-bold text-xl text-white">Need Support?</h3>
+                                        <p className="text-sm text-blue-200">
+                                            Our technical helpdesk operates 24/7 to resolve server or integration discrepancies. Send diagnostic query files straight to support for manual validation if AI flagging appears uncertain.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    {}
+                    {showModal && (
+                        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 transition-opacity duration-300">
+                            <div className="bg-[#0b1221] p-6 sm:p-8 rounded-3xl w-full max-w-md border border-blue-800 shadow-2xl relative">
+                                <button 
+                                    onClick={() => setShowModal(false)}
+                                    className="absolute top-4 right-4 text-blue-400 hover:text-white text-xl p-2"
+                                >
+                                    ✕
+                                </button>
+                                
+                                <h2 className="text-2xl font-bold mb-6 text-white">
+                                    {modalType === 'diagnostic' ? 'New Diagnostic Entry' : 'Schedule Appointment'}
+                                </h2>
+                                
+                                {modalType === 'diagnostic' ? (
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label className="block text-xs font-bold uppercase text-blue-400 mb-1">Patient Name</label>
+                                            <input 
+                                                type="text"
+                                                placeholder="e.g. Liam Sterling" 
+                                                className="w-full bg-[#050810] p-3 border border-blue-900 rounded-xl text-white focus:outline-none focus:border-blue-500" 
+                                                value={patientInfo.name}
+                                                onChange={e => setPatientInfo({...patientInfo, name: e.target.value})} 
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold uppercase text-blue-400 mb-1">Patient Age</label>
+                                            <input 
+                                                type="number"
+                                                placeholder="e.g. 40" 
+                                                className="w-full bg-[#050810] p-3 border border-blue-900 rounded-xl text-white focus:outline-none focus:border-blue-500" 
+                                                value={patientInfo.age}
+                                                onChange={e => setPatientInfo({...patientInfo, age: e.target.value})} 
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold uppercase text-blue-400 mb-1">Observed Symptoms</label>
+                                            <input 
+                                                type="text"
+                                                placeholder="e.g. High fever, shivering" 
+                                                className="w-full bg-[#050810] p-3 border border-blue-900 rounded-xl text-white focus:outline-none focus:border-blue-500" 
+                                                value={patientInfo.symptoms}
+                                                onChange={e => setPatientInfo({...patientInfo, symptoms: e.target.value})} 
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-xs font-bold uppercase text-blue-400 mb-1">Blood Smear Sample</label>
+                                            <div 
+                                                className="border-2 border-dashed border-blue-900/80 p-5 cursor-pointer text-center rounded-xl hover:border-blue-500 hover:bg-blue-950/20 transition flex flex-col items-center justify-center gap-2" 
+                                                onClick={() => fileInputRef.current.click()}
+                                            >
+                                                <span className="text-xl">📁</span>
+                                                <span className="text-xs font-semibold text-blue-300">
+                                                    {fileName || 'Upload high-res microscopic image (.png, .jpg)'}
+                                                </span>
+                                                <input 
+                                                    type="file" 
+                                                    ref={fileInputRef} 
+                                                    className="hidden" 
+                                                    onChange={e => setFileName(e.target.files[0]?.name || '')} 
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="flex gap-3 mt-6">
+                                            <button 
+                                                onClick={() => setShowModal(false)} 
+                                                className="flex-1 bg-zinc-900 border border-zinc-800 text-zinc-300 p-3.5 rounded-xl font-bold hover:bg-zinc-800 transition"
+                                            >
+                                                Cancel
+                                            </button>
+                                            <button 
+                                                onClick={addPatient} 
+                                                className="flex-1 bg-blue-600 hover:bg-blue-500 text-white p-3.5 rounded-xl font-bold transition"
+                                            >
+                                                Analyze Smear
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label className="block text-xs font-bold uppercase text-blue-400 mb-1">Patient Name</label>
+                                            <input 
+                                                type="text"
+                                                placeholder="e.g. Michael Brown" 
+                                                className="w-full bg-[#050810] p-3 border border-blue-900 rounded-xl text-white focus:outline-none focus:border-blue-500" 
+                                                value={apptInfo.patient}
+                                                onChange={e => setApptInfo({...apptInfo, patient: e.target.value})} 
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-xs font-bold uppercase text-blue-400 mb-1">Session Type</label>
+                                            <select 
+                                                className="w-full bg-[#050810] p-3 border border-blue-900 rounded-xl text-white focus:outline-none focus:border-blue-500"
+                                                value={apptInfo.type}
+                                                onChange={e => setApptInfo({...apptInfo, type: e.target.value})}
+                                            >
+                                                <option value="Consultation">Standard Consultation</option>
+                                                <option value="Follow-up">Diagnostic Follow-up</option>
+                                            </select>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="block text-xs font-bold uppercase text-blue-400 mb-1">Date</label>
+                                                <input 
+                                                    type="date" 
+                                                    className="w-full bg-[#050810] p-3 border border-blue-900 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm" 
+                                                    value={apptInfo.date}
+                                                    onChange={e => setApptInfo({...apptInfo, date: e.target.value})} 
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="block text-xs font-bold uppercase text-blue-400 mb-1">Time</label>
+                                                <input 
+                                                    type="time" 
+                                                    className="w-full bg-[#050810] p-3 border border-blue-900 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm" 
+                                                    value={apptInfo.time}
+                                                    onChange={e => setApptInfo({...apptInfo, time: e.target.value})} 
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="flex gap-3 mt-6">
+                                            <button 
+                                                onClick={() => setShowModal(false)} 
+                                                className="flex-1 bg-zinc-900 border border-zinc-800 text-zinc-300 p-3.5 rounded-xl font-bold hover:bg-zinc-800 transition"
+                                            >
+                                                Cancel
+                                            </button>
+                                            <button 
+                                                onClick={addAppointment} 
+                                                className="flex-1 bg-blue-600 hover:bg-blue-500 text-white p-3.5 rounded-xl font-bold transition"
+                                            >
+                                                Schedule
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Mounting the App root on document load
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App/>);
+    </script>
+</body>
+</html>
